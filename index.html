@@ -60,9 +60,15 @@ h2.sec{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(
 #info{position:fixed;left:12px;right:12px;bottom:calc(var(--safe-b) + 90px);z-index:5;max-width:520px;margin:0 auto;padding:12px 14px;border-radius:14px;
   background:rgba(29,29,27,.86);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:#fff;
   opacity:0;transform:translateY(8px) scale(.98);pointer-events:none;transition:opacity 180ms ease-out,transform 180ms ease-out}
-#info.show{opacity:1;transform:none;pointer-events:auto}
+#info.show{opacity:1;transform:none}
+#info{padding-right:52px}
 #info b{display:block;font-size:.98rem;letter-spacing:.005em;word-break:break-word}
-#info small{display:block;color:#b8bec7;font-size:.78rem;margin-top:3px;word-break:break-word}
+#info small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#b8bec7;font-size:.78rem;margin-top:3px;word-break:break-word}
+/* Karte lässt Gesten durch, nur ✕ ist antippbar */
+#iClose{position:absolute;top:6px;right:6px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;
+  font-size:1.1rem;color:#fff;background:rgba(255,255,255,.14);pointer-events:none;transition:transform 100ms ease-out,background 100ms}
+#info.show #iClose{pointer-events:auto}
+#iClose:active{transform:scale(.92);background:rgba(255,255,255,.28)}
 
 /* Teile-Blatt */
 #sheetScrim{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity 220ms}
@@ -119,7 +125,7 @@ body.sheet #sheetScrim{opacity:1;pointer-events:auto}
   <button id="bShow"><span>◉</span>Alle</button>
 </nav>
 
-<div id="info"><b id="iName"></b><small id="iPath"></small></div>
+<div id="info"><b id="iName"></b><small id="iPath"></small><button id="iClose" aria-label="Schließen">✕</button></div>
 
 <div id="sheetScrim"></div>
 <div id="sheet">
@@ -309,8 +315,13 @@ canvas.addEventListener('pointerup', e => {
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const hit = ray.intersectObject(model, true).find(h => h.object.visible && visibleChain(h.object));
-  hit ? select(hit) : clearSel();
+  if (!hit) return clearSel();
+  // gleiches Teil nochmal antippen = abwählen
+  const p = overlay?.userData.part, q = partOf(hit);
+  if ((p && q && p.obj === q.obj && p.start === q.start) || (!q && sel === hit.object)) return clearSel();
+  select(hit);
 });
+$('iClose').onclick = () => clearSel();
 const visibleChain = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
 
 const niceName = o => (o?.userData?.n ?? (o?.name || '').replace(/_/g, ' ')).trim();
