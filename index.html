@@ -1,0 +1,420 @@
+﻿<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1d1d1b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<title>Modellviewer</title>
+<style>
+:root{--bg:#eef0f3;--ink:#1f2937;--muted:#6b7280;--line:#cfd4dc;--accent:#00A0A8;--accent-d:#00838a;--accent-l:#e3f5f6;--head:#1d1d1b;
+  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:100%/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+/* Kopfleiste */
+header{position:fixed;left:0;right:0;top:0;z-index:5;padding:calc(var(--safe-t) + 10px) 16px 10px;display:flex;align-items:center;gap:12px;
+  background:rgba(29,29,27,.82);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);color:#fff}
+header .logo{width:30px;height:30px;border-radius:8px;background:var(--accent);display:grid;place-items:center;font-weight:700;font-size:15px;flex:none}
+header .t{min-width:0;flex:1}
+header .t b{display:block;font-size:1.02rem;letter-spacing:-.01em}
+header .t small{display:block;color:#b8bec7;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Startseite */
+#start{position:fixed;inset:0;z-index:4;overflow:auto;padding:calc(var(--safe-t) + 76px) 18px calc(var(--safe-b) + 24px);background:var(--bg)}
+#start h1{font-size:1.7rem;line-height:1.1;letter-spacing:-.02em;margin:8px 0 6px}
+#start p.lead{color:var(--muted);margin:0 0 20px;font-size:.95rem}
+.big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:16px;border-radius:14px;background:var(--accent);color:#fff;font-weight:600;font-size:1.05rem;
+  transition:transform 100ms ease-out,background 100ms}
+.big:active{transform:scale(.97);background:var(--accent-d)}
+h2.sec{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:28px 4px 8px;font-weight:600}
+.list{background:#fff;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:12px;padding:14px 14px;border-top:1px solid #eceef2}
+.row:first-child{border-top:0}
+.row .ic{width:38px;height:38px;border-radius:10px;background:var(--accent-l);color:var(--accent-d);display:grid;place-items:center;flex:none;font-size:18px}
+.row .tx{flex:1;min-width:0}
+.row .tx b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .tx small{color:var(--muted);font-size:.8rem}
+.row.open{transition:background 100ms}
+.row.open:active{background:#f3f5f7}
+.row .del{width:36px;height:36px;border-radius:10px;color:var(--muted);font-size:20px}
+.row .del:active{background:#fde8e8;color:#b42318}
+.empty{color:var(--muted);font-size:.9rem;padding:14px}
+.hint{color:var(--muted);font-size:.82rem;margin:18px 4px 0}
+
+/* Werkzeugleiste unten */
+#bar{position:fixed;left:50%;bottom:calc(var(--safe-b) + 14px);transform:translateX(-50%);z-index:5;display:none;gap:4px;padding:6px;border-radius:18px;
+  background:rgba(255,255,255,.72);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);
+  border:1px solid rgba(255,255,255,.6);box-shadow:0 8px 30px rgba(0,0,0,.18)}
+#bar button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:62px;padding:7px 6px;border-radius:12px;font-size:.7rem;font-weight:600;color:var(--ink);
+  transition:transform 100ms ease-out,background 100ms}
+#bar button span{font-size:19px;line-height:1}
+#bar button:active{transform:scale(.94);background:rgba(0,0,0,.06)}
+#bar button.on{background:var(--accent-l);color:var(--accent-d)}
+#bar button:disabled{opacity:.35}
+
+/* Infokarte für angetipptes Teil */
+#info{position:fixed;left:12px;right:12px;bottom:calc(var(--safe-b) + 90px);z-index:5;max-width:520px;margin:0 auto;padding:12px 14px;border-radius:14px;
+  background:rgba(29,29,27,.86);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:#fff;
+  opacity:0;transform:translateY(8px) scale(.98);pointer-events:none;transition:opacity 180ms ease-out,transform 180ms ease-out}
+#info.show{opacity:1;transform:none;pointer-events:auto}
+#info b{display:block;font-size:.98rem;letter-spacing:.005em;word-break:break-word}
+#info small{display:block;color:#b8bec7;font-size:.78rem;margin-top:3px;word-break:break-word}
+
+/* Teile-Blatt */
+#sheetScrim{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity 220ms}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:7;max-height:72vh;display:flex;flex-direction:column;background:#fff;border-radius:18px 18px 0 0;
+  box-shadow:0 -10px 40px rgba(0,0,0,.2);transform:translateY(105%);transition:transform 300ms cubic-bezier(.2,.9,.25,1);padding-bottom:var(--safe-b)}
+body.sheet #sheet{transform:none}
+body.sheet #sheetScrim{opacity:1;pointer-events:auto}
+#sheet .grip{width:40px;height:5px;border-radius:3px;background:#d5d9df;margin:8px auto 4px}
+#sheet .sh{display:flex;align-items:center;justify-content:space-between;padding:4px 16px 10px}
+#sheet .sh b{font-size:1.1rem;letter-spacing:-.01em}
+#sheet .sh button{color:var(--accent-d);font-weight:600;padding:6px 8px;border-radius:8px}
+#parts{overflow:auto;padding:0 8px 12px}
+.part{display:flex;align-items:center;gap:12px;padding:12px 10px;border-radius:12px}
+.part:active{background:#f3f5f7}
+.part .sw{width:46px;height:28px;border-radius:14px;background:#d5d9df;position:relative;flex:none;transition:background 150ms}
+.part .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform 200ms cubic-bezier(.2,.9,.25,1)}
+.part.vis .sw{background:var(--accent)}
+.part.vis .sw::after{transform:translateX(18px)}
+.part .tx{flex:1;min-width:0;font-size:.92rem;word-break:break-word}
+.part .tx small{display:block;color:var(--muted);font-size:.75rem}
+
+/* Ladeanzeige */
+#load{position:fixed;inset:0;z-index:8;display:none;place-items:center;background:rgba(238,240,243,.85);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#load.show{display:grid}
+#load .box{text-align:center;color:var(--ink)}
+#load .ring{width:40px;height:40px;border-radius:50%;border:4px solid var(--accent-l);border-top-color:var(--accent);margin:0 auto 12px;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:1ms!important}#load .ring{animation-duration:3s}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<header>
+  <div class="logo">J</div>
+  <div class="t"><b>Modellviewer</b><small id="sub">Edelstahl Jansen</small></div>
+</header>
+
+<section id="start">
+  <h1>3D-Modell ansehen</h1>
+  <p class="lead">GLB-Datei vom Handy oder aus Dropbox öffnen. Das Modell bleibt auf diesem Gerät, nichts wird hochgeladen.</p>
+  <button class="big" id="pick">📂 Modell öffnen</button>
+  <input type="file" id="file" accept=".glb,model/gltf-binary,application/octet-stream" hidden>
+  <h2 class="sec">Auf diesem Gerät gespeichert</h2>
+  <div class="list" id="saved"><div class="empty">Noch keine Modelle gespeichert.</div></div>
+  <p class="hint">Bedienung: ein Finger dreht, zwei Finger verschieben und zoomen. Teil antippen zeigt den Namen.</p>
+</section>
+
+<nav id="bar">
+  <button id="bHome"><span>⌂</span>Start</button>
+  <button id="bFit"><span>⤢</span>Ganz</button>
+  <button id="bParts"><span>☰</span>Teile</button>
+  <button id="bHide" disabled><span>◌</span>Ausbl.</button>
+  <button id="bShow"><span>◉</span>Alle</button>
+</nav>
+
+<div id="info"><b id="iName"></b><small id="iPath"></small></div>
+
+<div id="sheetScrim"></div>
+<div id="sheet">
+  <div class="grip"></div>
+  <div class="sh"><b>Teile</b><button id="sAll">Alle ein</button></div>
+  <div id="parts"></div>
+</div>
+
+<div id="load"><div class="box"><div class="ring"></div><div id="loadTxt">Modell wird geladen …</div></div></div>
+
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from './vendor/OrbitControls.js';
+import { GLTFLoader } from './vendor/GLTFLoader.js';
+import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
+
+const $ = id => document.getElementById(id);
+
+/* ---------- Speicher (IndexedDB) ---------- */
+const DB = (() => {
+  let p;
+  const open = () => p ??= new Promise((res, rej) => {
+    const r = indexedDB.open('modellviewer', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('models', { keyPath: 'name' });
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => {
+    const t = db.transaction('models', mode), s = t.objectStore('models'), r = fn(s);
+    t.oncomplete = () => res(r?.result); t.onerror = () => rej(t.error); }); };
+  return {
+    put: m => tx('readwrite', s => s.put(m)),
+    get: n => tx('readonly', s => s.get(n)),
+    del: n => tx('readwrite', s => s.delete(n)),
+    all: () => tx('readonly', s => s.getAll()),
+  };
+})();
+if (navigator.storage?.persist) navigator.storage.persist();
+
+const fmtMB = b => (b / 1048576).toFixed(1).replace('.', ',') + ' MB';
+const fmtDate = t => new Date(t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+async function renderSaved() {
+  const list = (await DB.all()).sort((a, b) => b.opened - a.opened);
+  const box = $('saved');
+  if (!list.length) { box.innerHTML = '<div class="empty">Noch keine Modelle gespeichert.</div>'; return; }
+  box.innerHTML = '';
+  for (const m of list) {
+    const row = document.createElement('div'); row.className = 'row open';
+    row.innerHTML = `<div class="ic">▦</div><div class="tx"><b></b><small>${fmtMB(m.size)} · zuletzt ${fmtDate(m.opened)}</small></div><button class="del" title="Löschen">×</button>`;
+    row.querySelector('b').textContent = m.name;
+    row.addEventListener('click', e => { if (!e.target.closest('.del')) openSaved(m.name); });
+    row.querySelector('.del').addEventListener('click', async () => {
+      if (!confirm(`„${m.name}“ von diesem Gerät löschen?`)) return;
+      await DB.del(m.name); renderSaved();
+    });
+    box.appendChild(row);
+  }
+}
+
+/* ---------- 3D-Szene ---------- */
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0xdfe4ea);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 2.2));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(1, 2, 1.4); scene.add(sun);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 5000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.12;
+controls.screenSpacePanning = true;
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+
+let model = null, names = null, needs = true;
+const request = () => { needs = true; };
+controls.addEventListener('change', request);
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); request();
+}
+addEventListener('resize', resize); resize();
+
+(function loop() {
+  requestAnimationFrame(loop);
+  const moved = controls.update();
+  if (needs || moved) { renderer.render(scene, camera); needs = false; }
+})();
+
+function fit(obj = model) {
+  if (!obj) return;
+  obj.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  obj.traverseVisible(o => { if (o.isMesh) box.expandByObject(o); });
+  if (box.isEmpty()) return;
+  const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  const r = size.length() / 2;
+  const vf = THREE.MathUtils.degToRad(camera.fov / 2), hf = Math.atan(Math.tan(vf) * camera.aspect);
+  const d = r / Math.sin(Math.min(vf, hf)) * 0.9;
+  camera.near = Math.max(r / 2000, 0.01); camera.far = d * 6; camera.updateProjectionMatrix();
+  camera.position.copy(c).add(new THREE.Vector3(0.9, 0.7, 1.1).normalize().multiplyScalar(d));
+  controls.target.copy(c); controls.maxDistance = d * 4; controls.update(); request();
+}
+
+/* ---------- Laden ---------- */
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const showLoad = (on, txt) => { $('load').classList.toggle('show', on); if (txt) $('loadTxt').textContent = txt; };
+
+async function openBuffer(buf, name) {
+  showLoad(true, 'Modell wird aufbereitet …');
+  try {
+    const gltf = await new Promise((res, rej) => loader.parse(buf, './', res, rej));
+    if (model) { scene.remove(model); dispose(model); }
+    model = gltf.scene;
+    names = model.userData.names || null; hidden = [];
+    // Originalnamen zurückholen (three.js entfernt Punkte/Leerzeichen aus Knotennamen)
+    const jn = gltf.parser.json.nodes || [];
+    model.traverse(o => { const a = gltf.parser.associations.get(o); if (a?.nodes !== undefined && jn[a.nodes]?.name) o.userData.n = jn[a.nodes].name; });
+    prepare(model);
+    scene.add(model);
+    $('sub').textContent = name;
+    $('start').style.display = 'none'; $('bar').style.display = 'flex';
+    clearSel(); buildParts(); fit();
+  } catch (e) {
+    alert('Modell konnte nicht geöffnet werden:\n' + (e?.message || e));
+  } finally { showLoad(false); }
+}
+
+function prepare(root) {
+  // Modell in den Ursprung schieben (verhindert Zittern bei großen Koordinaten)
+  const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3());
+  root.position.sub(c);
+  // Günstigere Materialien fürs Handy, gleiche Farbe
+  const cache = new Map();
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    const src = o.material, key = src.uuid;
+    if (!cache.has(key)) {
+      const m = new THREE.MeshLambertMaterial({ color: src.color ?? 0xcccccc, map: src.map ?? null,
+        transparent: src.transparent || src.opacity < 1, opacity: src.opacity ?? 1, side: THREE.DoubleSide,
+        flatShading: !o.geometry.attributes.normal });
+      cache.set(key, m);
+    }
+    o.material = cache.get(key);
+    o.matrixAutoUpdate = false; o.updateMatrix();
+  });
+}
+
+function dispose(root) {
+  root.traverse(o => { if (o.isMesh) { o.geometry.dispose(); } });
+}
+
+async function openFile(file) {
+  showLoad(true, 'Datei wird gelesen …');
+  const buf = await file.arrayBuffer();
+  const name = file.name.replace(/\.glb$/i, '');
+  try { await DB.put({ name, size: buf.byteLength, opened: Date.now(), data: buf }); }
+  catch { /* Speicher voll: trotzdem anzeigen */ }
+  await openBuffer(buf, name);
+}
+async function openSaved(name) {
+  showLoad(true, 'Modell wird geladen …');
+  const m = await DB.get(name);
+  if (!m) { showLoad(false); return renderSaved(); }
+  m.opened = Date.now(); DB.put(m);
+  await openBuffer(m.data, name);
+}
+
+$('pick').onclick = () => $('file').click();
+$('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openFile(f); };
+
+/* ---------- Antippen = Teil auswählen ---------- */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const selMat = new THREE.MeshLambertMaterial({ color: 0x00A0A8, emissive: 0x00585c, side: THREE.DoubleSide, flatShading: true,
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+let sel = null, selOrig = null, down = null;
+
+canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now(), n: e.isPrimary }; });
+canvas.addEventListener('pointerup', e => {
+  if (!down || !model) return;
+  const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+  const quick = performance.now() - down.t < 400; down = null;
+  if (moved > 8 || !quick) return;
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObject(model, true).find(h => h.object.visible && visibleChain(h.object));
+  hit ? select(hit) : clearSel();
+});
+const visibleChain = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+
+const niceName = o => (o?.userData?.n ?? (o?.name || '').replace(/_/g, ' ')).trim();
+
+// Zusammengefasste Blöcke (Handy-Format): Dreiecksbereich -> Bauteil
+function partOf(hit) {
+  const u = hit.object.userData, s = u.s;
+  if (!s || !names) return null;
+  let lo = 0, hi = s.length - 1, f = hit.faceIndex;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (s[m] <= f) lo = m; else hi = m - 1; }
+  const total = hit.object.geometry.index.count / 3;
+  return { obj: hit.object, start: s[lo], end: lo + 1 < s.length ? s[lo + 1] : total, label: names[u.i[lo]] || '' };
+}
+
+let overlay = null, hidden = [];
+function select(hit) {
+  clearSel(true);
+  const part = partOf(hit);
+  if (part) {
+    const g = new THREE.BufferGeometry();
+    g.setIndex(part.obj.geometry.index); g.setAttribute('position', part.obj.geometry.attributes.position);
+    g.setDrawRange(part.start * 3, (part.end - part.start) * 3);
+    overlay = new THREE.Mesh(g, selMat); overlay.userData.part = part;
+    part.obj.add(overlay);
+    const [n, path] = part.label.split('\t');
+    $('iName').textContent = n || 'Teil ohne Namen'; $('iPath').textContent = path || '';
+    sel = part.obj;
+  } else {
+    const o = hit.object;
+    sel = o; selOrig = o.material; o.material = selMat;
+    // Name: nächster sinnvoll benannter Knoten, Pfad bis zur obersten Datei
+    const chain = []; for (let p = o; p && p !== model; p = p.parent) { const n = niceName(p); if (n) chain.push(n); }
+    const uniq = chain.filter((n, i) => n && n !== chain[i - 1]);
+    $('iName').textContent = uniq[0] || 'Teil ohne Namen';
+    $('iPath').textContent = uniq.slice(1).reverse().join(' › ');
+  }
+  $('info').classList.add('show'); $('bHide').disabled = false; request();
+}
+function clearSel(keepInfo) {
+  if (overlay) { overlay.parent.remove(overlay); overlay.geometry.dispose(); overlay = null; sel = null; }
+  if (sel) { sel.material = selOrig; sel = null; }
+  if (!keepInfo) { $('info').classList.remove('show'); $('bHide').disabled = true; }
+  request();
+}
+function hideSelected() {
+  if (overlay) {
+    const { obj, start, end } = overlay.userData.part, idx = obj.geometry.index;
+    hidden.push({ idx, start, orig: idx.array.slice(start * 3, end * 3) });
+    idx.array.fill(0, start * 3, end * 3);              // Dreiecke entarten = unsichtbar, nicht antippbar
+    idx.addUpdateRange(start * 3, (end - start) * 3); idx.needsUpdate = true;
+    clearSel();
+  } else if (sel) { const o = sel; clearSel(); o.visible = false; }
+}
+function showAllParts() {
+  for (const h of hidden) { h.idx.array.set(h.orig, h.start * 3); h.idx.addUpdateRange(h.start * 3, h.orig.length); h.idx.needsUpdate = true; }
+  hidden = [];
+}
+
+/* ---------- Werkzeugleiste ---------- */
+$('bFit').onclick = () => fit();
+$('bHome').onclick = () => { $('start').style.display = ''; $('bar').style.display = 'none'; clearSel(); renderSaved(); };
+$('bHide').onclick = () => { hideSelected(); syncParts(); request(); };
+$('bShow').onclick = () => { showAllParts(); model?.traverse(o => o.visible = true); syncParts(); request(); };
+
+/* ---------- Teile-Blatt: oberste Ebenen ein/aus ---------- */
+let groups = [];
+function topGroups() {
+  // Bis zur ersten Ebene mit mehreren Kindern absteigen (Navisworks-Wurzel überspringen)
+  let n = model;
+  while (n.children.length === 1 && !n.isMesh) n = n.children[0];
+  return n.children;
+}
+function countMeshes(o) { let c = 0; o.traverse(x => { if (x.isMesh) c += x.userData.s ? x.userData.s.length : 1; }); return c; }
+function buildParts() {
+  groups = topGroups();
+  const box = $('parts'); box.innerHTML = '';
+  groups.forEach((g, i) => {
+    const el = document.createElement('div'); el.className = 'part'; el.dataset.i = i;
+    el.innerHTML = `<div class="sw"></div><div class="tx"><span></span><small>${countMeshes(g)} Elemente</small></div>`;
+    el.querySelector('span').textContent = niceName(g) || `Gruppe ${i + 1}`;
+    el.onclick = () => { g.visible = !g.visible; if (sel && !visibleChain(sel)) clearSel(); syncParts(); request(); };
+    box.appendChild(el);
+  });
+  syncParts();
+}
+function syncParts() { document.querySelectorAll('.part').forEach(el => el.classList.toggle('vis', groups[el.dataset.i]?.visible)); }
+$('bParts').onclick = () => document.body.classList.add('sheet');
+$('sheetScrim').onclick = () => document.body.classList.remove('sheet');
+$('sAll').onclick = () => { groups.forEach(g => g.visible = true); syncParts(); request(); };
+
+renderSaved();
+
+// Modell per Link öffnen: index.html?m=<Adresse der .glb>
+const linkModel = new URLSearchParams(location.search).get('m');
+if (linkModel) (async () => {
+  showLoad(true, 'Modell wird heruntergeladen …');
+  try {
+    const r = await fetch(linkModel); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const name = decodeURIComponent(linkModel.split('/').pop().split('?')[0]);
+    await openFile(new File([await r.arrayBuffer()], name));
+  } catch (e) { showLoad(false); alert('Download fehlgeschlagen: ' + e.message); }
+})();
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
