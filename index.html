@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -49,12 +49,33 @@ h2.sec{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(
 #bar{position:fixed;left:50%;bottom:calc(var(--safe-b) + 14px);transform:translateX(-50%);z-index:5;display:none;gap:4px;padding:6px;border-radius:18px;
   background:rgba(255,255,255,.72);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);
   border:1px solid rgba(255,255,255,.6);box-shadow:0 8px 30px rgba(0,0,0,.18)}
-#bar button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:62px;padding:7px 6px;border-radius:12px;font-size:.7rem;font-weight:600;color:var(--ink);
+#bar button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:54px;padding:7px 6px;border-radius:12px;font-size:.7rem;font-weight:600;color:var(--ink);
   transition:transform 100ms ease-out,background 100ms}
 #bar button span{font-size:19px;line-height:1}
 #bar button:active{transform:scale(.94);background:rgba(0,0,0,.06)}
 #bar button.on{background:var(--accent-l);color:var(--accent-d)}
 #bar button:disabled{opacity:.35}
+#bar button svg{width:19px;height:19px}
+
+/* Laufmodus: Steuerfeld unten rechts */
+#walk{position:fixed;right:12px;bottom:calc(var(--safe-b) + 84px);z-index:5;display:none;
+  grid-template-columns:50px 124px 50px;grid-template-rows:auto 124px;gap:8px;padding:10px;border-radius:24px;
+  background:rgba(255,255,255,.72);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);
+  border:1px solid rgba(255,255,255,.6);box-shadow:0 8px 30px rgba(0,0,0,.18);
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+body.walk #walk{display:grid}
+#walk .wb{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.06);color:var(--ink);
+  font-size:22px;line-height:1;touch-action:none;transition:transform 100ms ease-out,background 100ms}
+#walk .wb.act{transform:scale(.92);background:var(--accent);color:#fff}
+#walk .col{display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+#walk .col small{font-size:.66rem;font-weight:700;color:var(--muted);letter-spacing:.02em}
+#wH{align-self:center;text-align:center;font-size:.75rem;font-weight:700;color:var(--accent-d);font-variant-numeric:tabular-nums}
+#wStick{position:relative;width:124px;height:124px;border-radius:50%;background:rgba(0,0,0,.06);touch-action:none}
+#wStick i{position:absolute;font-style:normal;font-size:13px;color:var(--muted)}
+#wKnob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;
+  background:var(--accent);box-shadow:0 4px 14px rgba(0,160,168,.45);transition:transform 260ms cubic-bezier(.2,.9,.25,1)}
+body.walk #info{top:calc(var(--safe-t) + 66px);bottom:auto}
+@media (prefers-reduced-motion: reduce){#wKnob{transition:none}}
 
 /* Infokarte für angetipptes Teil */
 #info{position:fixed;left:12px;right:12px;bottom:calc(var(--safe-b) + 90px);z-index:5;max-width:520px;margin:0 auto;padding:12px 14px;border-radius:14px;
@@ -114,7 +135,7 @@ body.sheet #sheetScrim{opacity:1;pointer-events:auto}
   <input type="file" id="file" accept=".glb,model/gltf-binary,application/octet-stream" hidden>
   <h2 class="sec">Auf diesem Gerät gespeichert</h2>
   <div class="list" id="saved"><div class="empty">Noch keine Modelle gespeichert.</div></div>
-  <p class="hint">Bedienung: ein Finger dreht, zwei Finger verschieben und zoomen. Teil antippen zeigt den Namen.</p>
+  <p class="hint">Bedienung: ein Finger dreht, zwei Finger verschieben und zoomen. Teil antippen zeigt den Namen. „Laufen“: mit dem Steuerfeld durchs Modell gehen, Wischen schaut sich um, Doppeltippen auf Boden oder Bauteil springt dorthin.</p>
 </section>
 
 <nav id="bar">
@@ -123,7 +144,27 @@ body.sheet #sheetScrim{opacity:1;pointer-events:auto}
   <button id="bParts"><span>☰</span>Teile</button>
   <button id="bHide" disabled><span>◌</span>Ausbl.</button>
   <button id="bShow"><span>◉</span>Alle</button>
+  <button id="bWalk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="M11 21l2-6 3 3v3M9 12l2-4 4 1 2 3M11 8l-1 5"/><path d="M8 21l2.5-6"/></svg>Laufen</button>
 </nav>
+
+<div id="walk">
+  <button class="wb" data-k="turn" data-v="-1" aria-label="Links drehen">↶</button>
+  <div id="wH">Höhe –</div>
+  <button class="wb" data-k="turn" data-v="1" aria-label="Rechts drehen">↷</button>
+  <div class="col">
+    <button class="wb" data-k="look" data-v="1" aria-label="Nach oben schauen">▲</button><small>Blick</small>
+    <button class="wb" data-k="look" data-v="-1" aria-label="Nach unten schauen">▼</button>
+  </div>
+  <div id="wStick" aria-label="Laufen: vor, zurück, seitlich">
+    <i style="left:50%;top:6px;transform:translateX(-50%)">▲</i><i style="left:50%;bottom:6px;transform:translateX(-50%)">▼</i>
+    <i style="left:8px;top:50%;transform:translateY(-50%)">◀</i><i style="right:8px;top:50%;transform:translateY(-50%)">▶</i>
+    <div id="wKnob"></div>
+  </div>
+  <div class="col">
+    <button class="wb" data-k="lift" data-v="1" aria-label="Höher">⤒</button><small>Höhe</small>
+    <button class="wb" data-k="lift" data-v="-1" aria-label="Tiefer">⤓</button>
+  </div>
+</div>
 
 <div id="info"><b id="iName"></b><small id="iPath"></small><button id="iClose" aria-label="Schließen">✕</button></div>
 
@@ -212,11 +253,98 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 
-(function loop() {
+requestAnimationFrame(function loop(now) {
   requestAnimationFrame(loop);
-  const moved = controls.update();
+  const moved = walk.on ? stepWalk(now) : controls.update();
   if (needs || moved) { renderer.render(scene, camera); needs = false; }
-})();
+});
+
+/* ---------- Laufmodus (wie Navisworks „Gehen“) ---------- */
+// Einheiten = Meter. Geschwindigkeit steigt, je länger man hält (bis 7×).
+const WALK_V = 2, TURN_V = 1.1, LOOK_V = 0.8, LIFT_V = 1.2;
+const walk = { on: false, yaw: 0, pitch: 0, sx: 0, sy: 0, turn: 0, look: 0, lift: 0, hold: 0, last: 0, floor: 0 };
+const eul = new THREE.Euler(0, 0, 0, 'YXZ');
+const applyLook = () => { camera.quaternion.setFromEuler(eul.set(walk.pitch, walk.yaw, 0, 'YXZ')); request(); };
+const showHeight = () => { $('wH').textContent = 'Höhe ' + (camera.position.y - walk.floor).toFixed(1).replace('.', ',') + ' m'; };
+
+function setWalk(on) {
+  if (on && !model) return;
+  if (on === walk.on) return;
+  walk.on = on; document.body.classList.toggle('walk', on); $('bWalk').classList.toggle('on', on);
+  if (on) {
+    controls.enabled = false;
+    eul.setFromQuaternion(camera.quaternion, 'YXZ'); walk.yaw = eul.y; walk.pitch = eul.x;
+    walk.floor = new THREE.Box3().setFromObject(model).min.y;
+    camera.near = 0.05; camera.updateProjectionMatrix();
+    walk.last = performance.now(); walk.hold = 0; showHeight();
+  } else {
+    walk.sx = walk.sy = walk.turn = walk.look = walk.lift = 0;
+    const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    controls.target.copy(camera.position).addScaledVector(dir, 5);
+    controls.enabled = true; controls.update();
+  }
+  request();
+}
+
+function stepWalk(now) {
+  const dt = Math.min((now - walk.last) / 1000, 0.1); walk.last = now;
+  if (!(walk.sx || walk.sy || walk.turn || walk.look || walk.lift)) { walk.hold = 0; return false; }
+  walk.hold += dt;
+  const boost = 1 + Math.min(walk.hold, 4) * 1.5;
+  walk.yaw -= walk.turn * TURN_V * dt;
+  walk.pitch = THREE.MathUtils.clamp(walk.pitch + walk.look * LOOK_V * dt, -1.45, 1.45);
+  const v = WALK_V * boost * dt, s = Math.sin(walk.yaw), c = Math.cos(walk.yaw);
+  camera.position.x += (-s * walk.sy + c * walk.sx) * v;   // vor/zurück waagerecht, seitlich
+  camera.position.z += (-c * walk.sy - s * walk.sx) * v;
+  camera.position.y += walk.lift * LIFT_V * boost * dt;
+  applyLook(); showHeight();
+  return true;
+}
+
+// Halteknöpfe: drehen, Blick, Höhe
+document.querySelectorAll('#walk .wb').forEach(b => {
+  const k = b.dataset.k, v = +b.dataset.v;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} b.classList.add('act'); walk[k] = v; });
+  const end = () => { b.classList.remove('act'); if (walk[k] === v) walk[k] = 0; };
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => b.addEventListener(t, end));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+
+// Steuerknüppel: vor/zurück/seitlich, stufenlos
+const stick = $('wStick'), knob = $('wKnob');
+function moveStick(e) {
+  const r = stick.getBoundingClientRect(), R = r.width / 2 - 24;
+  let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+  const l = Math.hypot(dx, dy); if (l > R) { dx *= R / l; dy *= R / l; }
+  knob.style.transform = `translate(${dx}px,${dy}px)`;
+  const dz = 0.15, ax = dx / R, ay = -dy / R;
+  walk.sx = Math.abs(ax) < dz ? 0 : ax; walk.sy = Math.abs(ay) < dz ? 0 : ay;
+}
+let stickId = null;
+stick.addEventListener('pointerdown', e => { e.preventDefault(); stickId = e.pointerId; try { stick.setPointerCapture(e.pointerId); } catch {} knob.style.transition = 'none'; moveStick(e); });
+stick.addEventListener('pointermove', e => { if (stickId === e.pointerId) moveStick(e); });
+const endStick = () => { stickId = null; walk.sx = walk.sy = 0; knob.style.transition = ''; knob.style.transform = ''; };
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stick.addEventListener(t, endStick));
+
+// Im Laufmodus: mit einem Finger übers Bild wischen = umschauen
+const touchPts = new Map();
+canvas.addEventListener('pointerdown', e => touchPts.set(e.pointerId, { x: e.clientX, y: e.clientY }));
+canvas.addEventListener('pointermove', e => {
+  const p = touchPts.get(e.pointerId); if (!p) return;
+  if (walk.on && touchPts.size === 1) {
+    // Bild „anfassen“ wie Street View
+    walk.yaw += (e.clientX - p.x) * 0.005; walk.pitch = THREE.MathUtils.clamp(walk.pitch + (e.clientY - p.y) * 0.005, -1.45, 1.45);
+    applyLook();
+  }
+  p.x = e.clientX; p.y = e.clientY;
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(t => canvas.addEventListener(t, e => touchPts.delete(e.pointerId)));
+
+// PC-Tastatur: W/A/S/D bzw. Pfeile laufen, Q/E drehen, R/F Höhe, T/G Blick
+const KEYS = { w: ['sy', 1], arrowup: ['sy', 1], s: ['sy', -1], arrowdown: ['sy', -1], a: ['sx', -1], d: ['sx', 1],
+  q: ['turn', -1], arrowleft: ['turn', -1], e: ['turn', 1], arrowright: ['turn', 1], r: ['lift', 1], f: ['lift', -1], t: ['look', 1], g: ['look', -1] };
+addEventListener('keydown', e => { const m = KEYS[e.key.toLowerCase()]; if (walk.on && m) { walk[m[0]] = m[1]; e.preventDefault(); } });
+addEventListener('keyup', e => { const m = KEYS[e.key.toLowerCase()]; if (m && walk[m[0]] === m[1]) walk[m[0]] = 0; });
 
 function fit(obj = model) {
   if (!obj) return;
@@ -315,6 +443,10 @@ canvas.addEventListener('pointerup', e => {
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const hit = ray.intersectObject(model, true).find(h => h.object.visible && visibleChain(h.object));
+  // Laufmodus: Doppeltippen = dorthin springen
+  const now = e.timeStamp, dbl = walk.on && lastTap && now - lastTap.t < 400 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30;
+  lastTap = dbl ? null : { t: now, x: e.clientX, y: e.clientY };
+  if (dbl) { if (hit) jumpTo(hit); return clearSel(); }
   if (!hit) return clearSel();
   // gleiches Teil nochmal antippen = abwählen
   const p = overlay?.userData.part, q = partOf(hit);
@@ -322,6 +454,15 @@ canvas.addEventListener('pointerup', e => {
   select(hit);
 });
 $('iClose').onclick = () => clearSel();
+let lastTap = null;// Boden/Bühne angetippt → darauf stehen (Augenhöhe 1,7 m); Wand/Bauteil → 2 m davor auf gleicher Höhe
+function jumpTo(hit) {
+  const n = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
+  const p = hit.point.clone();
+  if (Math.abs(n.y) > 0.7) p.y += 1.7;   // waagerechte Fläche (Normale kann je nach Export nach unten zeigen)
+  else p.addScaledVector(ray.ray.direction, -Math.min(2, hit.distance * 0.5));   // auf dem Sehstrahl zurück = sicher vor der Fläche
+  camera.position.copy(p);
+  walk.pitch = 0; applyLook(); showHeight();
+}
 const visibleChain = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
 
 const niceName = o => (o?.userData?.n ?? (o?.name || '').replace(/_/g, ' ')).trim();
@@ -381,8 +522,9 @@ function showAllParts() {
 }
 
 /* ---------- Werkzeugleiste ---------- */
-$('bFit').onclick = () => fit();
-$('bHome').onclick = () => { $('start').style.display = ''; $('bar').style.display = 'none'; clearSel(); renderSaved(); };
+$('bFit').onclick = () => { setWalk(false); fit(); };
+$('bWalk').onclick = () => setWalk(!walk.on);
+$('bHome').onclick = () => { setWalk(false); $('start').style.display = ''; $('bar').style.display = 'none'; clearSel(); renderSaved(); };
 $('bHide').onclick = () => { hideSelected(); syncParts(); request(); };
 $('bShow').onclick = () => { showAllParts(); model?.traverse(o => o.visible = true); syncParts(); request(); };
 
