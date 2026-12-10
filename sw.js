@@ -1,5 +1,5 @@
 ﻿// Offline-Cache für die App-Hülle (Modelle liegen in IndexedDB)
-const C = 'modellviewer-v3';
+const C = 'modellviewer-v4';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg',
   'vendor/three.module.js', 'vendor/three.core.js', 'vendor/OrbitControls.js', 'vendor/GLTFLoader.js',
   'vendor/meshopt_decoder.module.js', 'vendor/BufferGeometryUtils.js', 'vendor/SkeletonUtils.js'];

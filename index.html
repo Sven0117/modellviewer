@@ -91,6 +91,52 @@ body.walk #info{top:calc(var(--safe-t) + 66px);bottom:auto}
 #info.show #iClose{pointer-events:auto}
 #iClose:active{transform:scale(.92);background:rgba(255,255,255,.28)}
 
+/* Markier-Knöpfe in der Infokarte */
+#iMarks{display:flex;gap:6px;margin-top:10px;margin-right:-38px}
+#iMarks button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 4px;border-radius:10px;font-size:.8rem;font-weight:600;
+  color:#fff;background:rgba(255,255,255,.14);pointer-events:none;transition:transform 100ms ease-out,background 120ms}
+#info.show #iMarks button{pointer-events:auto}
+#iMarks button:active{transform:scale(.95)}
+#iMarks button.on[data-t="fertig"]{background:#34C759}
+#iMarks button.on[data-t="pruefen"]{background:#FF9500}
+#iMarks button.on[data-t="notiz"]{background:#0A84FF}
+#iNote{display:none;margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.1);font-size:.84rem;color:#e8eaee;word-break:break-word}
+#iNote.show{display:block}
+
+/* Markierungs-Liste auf der Startseite */
+.seg{display:flex;background:#e3e6eb;border-radius:10px;padding:2px;margin:0 0 10px}
+.seg button{flex:1;padding:7px 4px;border-radius:8px;font-size:.84rem;font-weight:600;color:var(--muted);transition:background 150ms,color 150ms}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.mk .chk{width:28px;height:28px;border-radius:50%;border:2px solid #c3c8d0;flex:none;display:grid;place-items:center;color:#fff;font-size:15px;transition:background 150ms,border-color 150ms}
+.mk.done .chk{background:var(--accent);border-color:var(--accent)}
+.mk .tx b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.mk.done .tx b{color:var(--muted);text-decoration:line-through}
+.mk .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.mk .tx .note{display:block;color:var(--ink);font-size:.86rem;margin-top:2px;word-break:break-word}
+.mk .act{width:34px;height:34px;border-radius:10px;color:var(--muted);font-size:17px;flex:none}
+.mk .act:active{background:#eef0f3}
+.mk .act.red:active{background:#fde8e8;color:#b42318}
+.mtools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.mtools button{padding:8px 12px;border-radius:10px;background:#fff;border:1px solid var(--line);font-size:.84rem;font-weight:600;color:var(--accent-d)}
+.mtools button:active{background:#f3f5f7}
+
+/* Blatt „Markierung bearbeiten“ */
+#mScrim{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity 220ms}
+#mSheet{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#fff;border-radius:18px 18px 0 0;padding:8px 16px calc(var(--safe-b) + 16px);
+  box-shadow:0 -10px 40px rgba(0,0,0,.2);transform:translateY(105%);transition:transform 300ms cubic-bezier(.2,.9,.25,1);max-width:640px;margin:0 auto}
+body.msheet #mSheet{transform:none}
+body.msheet #mScrim{opacity:1;pointer-events:auto}
+#mSheet .grip{width:40px;height:5px;border-radius:3px;background:#d5d9df;margin:0 auto 10px}
+#mSheet h3{margin:0 0 2px;font-size:1.05rem;letter-spacing:-.01em;word-break:break-word}
+#mSheet .sub{color:var(--muted);font-size:.78rem;margin-bottom:12px;word-break:break-word}
+#mText{width:100%;min-height:90px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:1rem;resize:vertical;outline:none}
+#mText:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-l)}
+#mSheet .btns{display:flex;gap:8px;margin-top:12px}
+#mSheet .btns button{flex:1;padding:13px;border-radius:12px;font-weight:600}
+#mSave{background:var(--accent);color:#fff}
+#mDel{background:#fde8e8;color:#b42318}
+#mCancel{background:#eef0f3}
+
 /* Teile-Blatt */
 #sheetScrim{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity 220ms}
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:7;max-height:72vh;display:flex;flex-direction:column;background:#fff;border-radius:18px 18px 0 0;
@@ -133,9 +179,13 @@ body.sheet #sheetScrim{opacity:1;pointer-events:auto}
   <p class="lead">GLB-Datei vom Handy oder aus Dropbox öffnen. Das Modell bleibt auf diesem Gerät, nichts wird hochgeladen.</p>
   <button class="big" id="pick">📂 Modell öffnen</button>
   <input type="file" id="file" accept=".glb,model/gltf-binary,application/octet-stream" hidden>
+  <h2 class="sec">Markierungen</h2>
+  <div class="seg" id="mFilter"><button data-f="offen" class="on">Offen</button><button data-f="erledigt">Erledigt</button><button data-f="archiv">Archiv</button></div>
+  <div class="list" id="marks"><div class="empty">Noch keine Markierungen. Teil im Modell antippen → Fertig, Prüfen oder Notiz.</div></div>
+  <div class="mtools" id="mTools"></div>
   <h2 class="sec">Auf diesem Gerät gespeichert</h2>
   <div class="list" id="saved"><div class="empty">Noch keine Modelle gespeichert.</div></div>
-  <p class="hint">Bedienung: ein Finger dreht, zwei Finger verschieben und zoomen. Teil antippen zeigt den Namen. „Laufen“: mit dem Steuerfeld durchs Modell gehen, Wischen schaut sich um, Doppeltippen auf Boden oder Bauteil springt dorthin.</p>
+  <p class="hint">Bedienung: ein Finger dreht, zwei Finger verschieben und zoomen. Teil antippen zeigt den Namen und lässt sich als Fertig, Prüfen oder Notiz markieren. „Laufen“: mit dem Steuerfeld durchs Modell gehen, Wischen schaut sich um, Doppeltippen auf Boden oder Bauteil springt dorthin.</p>
 </section>
 
 <nav id="bar">
@@ -166,7 +216,21 @@ body.sheet #sheetScrim{opacity:1;pointer-events:auto}
   </div>
 </div>
 
-<div id="info"><b id="iName"></b><small id="iPath"></small><button id="iClose" aria-label="Schließen">✕</button></div>
+<div id="info"><b id="iName"></b><small id="iPath"></small><button id="iClose" aria-label="Schließen">✕</button>
+  <div id="iNote"></div>
+  <div id="iMarks">
+    <button data-t="fertig">✓ Fertig</button><button data-t="pruefen">⚑ Prüfen</button><button data-t="notiz">✎ Notiz</button>
+  </div>
+</div>
+
+<div id="mScrim"></div>
+<div id="mSheet" role="dialog" aria-modal="true">
+  <div class="grip"></div>
+  <h3 id="mName"></h3><div class="sub" id="mSub"></div>
+  <div class="seg" id="mType"><button data-t="fertig">✓ Fertig</button><button data-t="pruefen">⚑ Prüfen</button><button data-t="notiz">✎ Notiz</button></div>
+  <textarea id="mText" placeholder="Was ist zu tun / was ist dir aufgefallen? (optional)"></textarea>
+  <div class="btns"><button id="mDel">Entfernen</button><button id="mCancel">Abbrechen</button><button id="mSave">Speichern</button></div>
+</div>
 
 <div id="sheetScrim"></div>
 <div id="sheet">
@@ -192,19 +256,24 @@ const $ = id => document.getElementById(id);
 const DB = (() => {
   let p;
   const open = () => p ??= new Promise((res, rej) => {
-    const r = indexedDB.open('modellviewer', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('models', { keyPath: 'name' });
+    const r = indexedDB.open('modellviewer', 2);
+    r.onupgradeneeded = () => {
+      const db = r.result;
+      if (!db.objectStoreNames.contains('models')) db.createObjectStore('models', { keyPath: 'name' });
+      if (!db.objectStoreNames.contains('marks')) db.createObjectStore('marks', { keyPath: 'id' });
+    };
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   });
-  const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => {
-    const t = db.transaction('models', mode), s = t.objectStore('models'), r = fn(s);
+  const tx = async (store, mode, fn) => { const db = await open(); return new Promise((res, rej) => {
+    const t = db.transaction(store, mode), s = t.objectStore(store), r = fn(s);
     t.oncomplete = () => res(r?.result); t.onerror = () => rej(t.error); }); };
-  return {
-    put: m => tx('readwrite', s => s.put(m)),
-    get: n => tx('readonly', s => s.get(n)),
-    del: n => tx('readwrite', s => s.delete(n)),
-    all: () => tx('readonly', s => s.getAll()),
-  };
+  const api = store => ({
+    put: m => tx(store, 'readwrite', s => s.put(m)),
+    get: n => tx(store, 'readonly', s => s.get(n)),
+    del: n => tx(store, 'readwrite', s => s.delete(n)),
+    all: () => tx(store, 'readonly', s => s.getAll()),
+  });
+  return { ...api('models'), marks: api('marks') };
 })();
 if (navigator.storage?.persist) navigator.storage.persist();
 
@@ -377,6 +446,7 @@ async function openBuffer(buf, name) {
     model.traverse(o => { const a = gltf.parser.associations.get(o); if (a?.nodes !== undefined && jn[a.nodes]?.name) o.userData.n = jn[a.nodes].name; });
     prepare(model);
     scene.add(model);
+    curName = name; buildLabelMap(); marksCache = await DB.marks.all(); refreshMarkOverlays();
     $('sub').textContent = name;
     $('start').style.display = 'none'; $('bar').style.display = 'flex';
     clearSel(); buildParts(); fit();
@@ -477,34 +547,42 @@ function partOf(hit) {
   return { obj: hit.object, start: s[lo], end: lo + 1 < s.length ? s[lo + 1] : total, label: names[u.i[lo]] || '' };
 }
 
-let overlay = null, hidden = [];
-function select(hit) {
+let overlay = null, hidden = [], curLabel = null;
+// Überlagerung, die Index + Punkte eines Blocks mitbenutzt und nur einen Dreiecksbereich zeichnet
+function rangeMesh(r, mat) {
+  const g = new THREE.BufferGeometry();
+  g.setIndex(r.obj.geometry.index); g.setAttribute('position', r.obj.geometry.attributes.position);
+  if (r.obj.geometry.attributes.normal) g.setAttribute('normal', r.obj.geometry.attributes.normal);
+  g.setDrawRange(r.start * 3, (r.end - r.start) * 3);
+  const m = new THREE.Mesh(g, mat); m.raycast = () => {};   // nicht antippbar, Treffer gehen an den Block
+  r.obj.add(m); return m;
+}
+function selectPart(part) {
   clearSel(true);
+  overlay = rangeMesh(part, selMat); overlay.userData.part = part;
+  const [n, path] = part.label.split('\t');
+  $('iName').textContent = n || 'Teil ohne Namen'; $('iPath').textContent = path || '';
+  sel = part.obj; curLabel = part.label;
+  $('info').classList.add('show'); $('bHide').disabled = false; showMarkInfo(); request();
+}
+function select(hit) {
   const part = partOf(hit);
-  if (part) {
-    const g = new THREE.BufferGeometry();
-    g.setIndex(part.obj.geometry.index); g.setAttribute('position', part.obj.geometry.attributes.position);
-    g.setDrawRange(part.start * 3, (part.end - part.start) * 3);
-    overlay = new THREE.Mesh(g, selMat); overlay.userData.part = part;
-    part.obj.add(overlay);
-    const [n, path] = part.label.split('\t');
-    $('iName').textContent = n || 'Teil ohne Namen'; $('iPath').textContent = path || '';
-    sel = part.obj;
-  } else {
-    const o = hit.object;
-    sel = o; selOrig = o.material; o.material = selMat;
-    // Name: nächster sinnvoll benannter Knoten, Pfad bis zur obersten Datei
-    const chain = []; for (let p = o; p && p !== model; p = p.parent) { const n = niceName(p); if (n) chain.push(n); }
-    const uniq = chain.filter((n, i) => n && n !== chain[i - 1]);
-    $('iName').textContent = uniq[0] || 'Teil ohne Namen';
-    $('iPath').textContent = uniq.slice(1).reverse().join(' › ');
-  }
-  $('info').classList.add('show'); $('bHide').disabled = false; request();
+  if (part) return selectPart(part);
+  clearSel(true);
+  const o = hit.object;
+  sel = o; selOrig = o.material; o.material = selMat;
+  // Name: nächster sinnvoll benannter Knoten, Pfad bis zur obersten Datei
+  const chain = []; for (let p = o; p && p !== model; p = p.parent) { const n = niceName(p); if (n) chain.push(n); }
+  const uniq = chain.filter((n, i) => n && n !== chain[i - 1]);
+  $('iName').textContent = uniq[0] || 'Teil ohne Namen';
+  $('iPath').textContent = uniq.slice(1).reverse().join(' › ');
+  curLabel = $('iName').textContent + '\t' + $('iPath').textContent;
+  $('info').classList.add('show'); $('bHide').disabled = false; showMarkInfo(); request();
 }
 function clearSel(keepInfo) {
   if (overlay) { overlay.parent.remove(overlay); overlay.geometry.dispose(); overlay = null; sel = null; }
   if (sel) { sel.material = selOrig; sel = null; }
-  if (!keepInfo) { $('info').classList.remove('show'); $('bHide').disabled = true; }
+  if (!keepInfo) { $('info').classList.remove('show'); $('bHide').disabled = true; curLabel = null; }
   request();
 }
 function hideSelected() {
@@ -521,10 +599,168 @@ function showAllParts() {
   hidden = [];
 }
 
+/* ---------- Markierungen: Fertig / Prüfen / Notiz ---------- */
+const MT = { fertig: { l: 'Fertig', i: '✓', c: '#34C759', h: 0x34C759, e: 0x0f5a24 },
+             pruefen: { l: 'Prüfen', i: '⚑', c: '#FF9500', h: 0xFF9500, e: 0x6b3d00 },
+             notiz: { l: 'Notiz', i: '✎', c: '#0A84FF', h: 0x0A84FF, e: 0x063a73 } };
+const markMat = {};
+for (const [k, v] of Object.entries(MT)) markMat[k] = new THREE.MeshLambertMaterial({ color: v.h, emissive: v.e, side: THREE.DoubleSide, flatShading: true,
+  polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+let curName = null, labelMap = null, marksCache = [], markLayer = [];
+const markId = (m, l) => m + '|' + l;
+const findMark = l => marksCache.find(m => m.id === markId(curName, l));
+
+function buildLabelMap() {
+  labelMap = new Map();
+  if (!names) return;
+  model.traverse(o => {
+    const u = o.userData; if (!o.isMesh || !u.s) return;
+    const total = o.geometry.index.count / 3;
+    u.s.forEach((st, k) => {
+      const label = names[u.i[k]] || '';
+      const e = { obj: o, start: st, end: k + 1 < u.s.length ? u.s[k + 1] : total, label };
+      (labelMap.get(label) || labelMap.set(label, []).get(label)).push(e);
+    });
+  });
+}
+function refreshMarkOverlays() {
+  for (const m of markLayer) { m.parent?.remove(m); m.geometry.dispose(); }
+  markLayer = [];
+  if (model && labelMap) for (const mk of marksCache) {
+    if (mk.model !== curName || mk.state === 'archiv') continue;
+    for (const r of labelMap.get(mk.label) || []) markLayer.push(rangeMesh(r, markMat[mk.type]));
+  }
+  request();
+}
+function showMarkInfo() {
+  const mk = curLabel && findMark(curLabel);
+  document.querySelectorAll('#iMarks button').forEach(b => b.classList.toggle('on', mk?.type === b.dataset.t));
+  const n = $('iNote');
+  if (mk) { n.textContent = `${MT[mk.type].i} ${MT[mk.type].l}${mk.state === 'erledigt' ? ' (abgehakt)' : ''}${mk.text ? ': ' + mk.text : ''}`; n.classList.add('show'); }
+  else n.classList.remove('show');
+}
+async function saveMark(rec) { await DB.marks.put(rec); marksCache = await DB.marks.all(); refreshMarkOverlays(); showMarkInfo(); }
+async function deleteMark(id) { await DB.marks.del(id); marksCache = await DB.marks.all(); refreshMarkOverlays(); showMarkInfo(); }
+
+// Knöpfe in der Infokarte
+document.querySelectorAll('#iMarks button').forEach(b => b.onclick = () => {
+  if (!curLabel || !curName) return;
+  const t = b.dataset.t, mk = findMark(curLabel);
+  if (t === 'fertig' && !mk) {   // ein Tipp = fertig, ohne Text
+    const [name, path] = curLabel.split('\t'), now = Date.now();
+    saveMark({ id: markId(curName, curLabel), model: curName, label: curLabel, name, path: path || '', type: 'fertig', text: '', state: 'offen', created: now, updated: now });
+  } else openMarkSheet(t);
+});
+
+// Blatt zum Bearbeiten
+let sheetType = 'notiz';
+function setSheetType(t) { sheetType = t; document.querySelectorAll('#mType button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); }
+function openMarkSheet(t) {
+  const mk = findMark(curLabel), [name, path] = curLabel.split('\t');
+  $('mName').textContent = name || 'Teil ohne Namen'; $('mSub').textContent = path || '';
+  setSheetType(t); $('mText').value = mk?.text || '';
+  $('mDel').style.display = mk ? '' : 'none';
+  document.body.classList.add('msheet');
+  if (t !== 'fertig') setTimeout(() => $('mText').focus(), 320);
+}
+const closeSheet = () => { document.body.classList.remove('msheet'); $('mText').blur(); };
+document.querySelectorAll('#mType button').forEach(b => b.onclick = () => setSheetType(b.dataset.t));
+$('mScrim').onclick = $('mCancel').onclick = closeSheet;
+$('mSave').onclick = async () => {
+  const mk = findMark(curLabel), [name, path] = curLabel.split('\t'), now = Date.now();
+  await saveMark({ id: markId(curName, curLabel), model: curName, label: curLabel, name, path: path || '', type: sheetType,
+    text: $('mText').value.trim(), state: mk?.state === 'archiv' ? 'offen' : (mk?.state || 'offen'), created: mk?.created || now, updated: now });
+  closeSheet();
+};
+$('mDel').onclick = async () => { await deleteMark(markId(curName, curLabel)); closeSheet(); };
+
+// Liste auf der Startseite
+let mFilter = 'offen';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function renderMarks() {
+  marksCache = await DB.marks.all();
+  const cnt = { offen: 0, erledigt: 0, archiv: 0 }; marksCache.forEach(m => cnt[m.state]++);
+  document.querySelectorAll('#mFilter button').forEach(b => {
+    b.classList.toggle('on', b.dataset.f === mFilter);
+    b.textContent = { offen: 'Offen', erledigt: 'Erledigt', archiv: 'Archiv' }[b.dataset.f] + (cnt[b.dataset.f] ? ` (${cnt[b.dataset.f]})` : '');
+  });
+  const list = marksCache.filter(m => m.state === mFilter).sort((a, b) => b.updated - a.updated);
+  const box = $('marks');
+  box.innerHTML = list.length ? '' : `<div class="empty">${{ offen: 'Keine offenen Markierungen. Teil im Modell antippen → Fertig, Prüfen oder Notiz.', erledigt: 'Noch nichts abgehakt.', archiv: 'Archiv ist leer.' }[mFilter]}</div>`;
+  for (const m of list) {
+    const t = MT[m.type], row = document.createElement('div');
+    row.className = 'row mk' + (m.state === 'erledigt' ? ' done' : '');
+    row.innerHTML = (m.state !== 'archiv' ? `<button class="chk" title="Abhaken">${m.state === 'erledigt' ? '✓' : ''}</button>` : '') +
+      `<div class="tx open" style="cursor:pointer"><b><span class="dot" style="background:${t.c}"></span>${esc(m.name || 'Teil')}</b>` +
+      (m.text ? `<span class="note">${esc(m.text)}</span>` : '') +
+      `<small>${t.l} · ${esc(m.model)} · ${fmtDate(m.updated)}</small></div>` +
+      (m.state === 'archiv' ? `<button class="act" data-a="back" title="Wiederherstellen">↺</button>` : `<button class="act" data-a="arch" title="Archivieren">🗄</button>`) +
+      `<button class="act red" data-a="del" title="Löschen">×</button>`;
+    row.querySelector('.chk')?.addEventListener('click', async () => { m.state = m.state === 'erledigt' ? 'offen' : 'erledigt'; m.updated = Date.now(); await DB.marks.put(m); renderMarks(); });
+    row.querySelector('.tx').addEventListener('click', () => showMark(m));
+    row.querySelector('[data-a="arch"]')?.addEventListener('click', async () => { m.state = 'archiv'; m.updated = Date.now(); await DB.marks.put(m); renderMarks(); });
+    row.querySelector('[data-a="back"]')?.addEventListener('click', async () => { m.state = 'offen'; m.updated = Date.now(); await DB.marks.put(m); renderMarks(); });
+    row.querySelector('[data-a="del"]').addEventListener('click', async () => {
+      if (!confirm(`Markierung „${m.name}“ endgültig löschen?`)) return;
+      await DB.marks.del(m.id); renderMarks();
+    });
+    box.appendChild(row);
+  }
+  const tools = $('mTools'); tools.innerHTML = '';
+  const tool = (txt, fn) => { const b = document.createElement('button'); b.textContent = txt; b.onclick = fn; tools.appendChild(b); };
+  if (mFilter === 'erledigt' && cnt.erledigt) tool('Alle erledigten archivieren', async () => {
+    for (const m of marksCache.filter(m => m.state === 'erledigt')) { m.state = 'archiv'; m.updated = Date.now(); await DB.marks.put(m); }
+    renderMarks();
+  });
+  if (mFilter === 'archiv' && cnt.archiv) tool('Archiv leeren', async () => {
+    if (!confirm(`${cnt.archiv} archivierte Markierungen endgültig löschen?`)) return;
+    for (const m of marksCache.filter(m => m.state === 'archiv')) await DB.marks.del(m.id);
+    renderMarks();
+  });
+  if (marksCache.length) tool('Liste als Text teilen', exportMarks);
+}
+document.querySelectorAll('#mFilter button').forEach(b => b.onclick = () => { mFilter = b.dataset.f; renderMarks(); });
+
+function exportMarks() {
+  const st = { offen: 'OFFEN', erledigt: 'ERLEDIGT', archiv: 'ARCHIV' };
+  const lines = [`Markierungen – Stand ${fmtDate(Date.now())}`, ''];
+  for (const s of ['offen', 'erledigt', 'archiv']) {
+    const l = marksCache.filter(m => m.state === s).sort((a, b) => a.model.localeCompare(b.model) || a.created - b.created);
+    if (!l.length) continue;
+    lines.push(`== ${st[s]} (${l.length}) ==`);
+    for (const m of l) lines.push(`${MT[m.type].i} ${MT[m.type].l}: ${m.name}${m.text ? ' – ' + m.text : ''}\n   ${m.model} · ${m.path} · ${fmtDate(m.updated)}`);
+    lines.push('');
+  }
+  const text = lines.join('\n'), file = `Markierungen_${new Date().toISOString().slice(0, 10)}.txt`;
+  if (navigator.share) navigator.share({ title: 'Markierungen', text }).catch(() => {});
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = file; a.click(); }
+}
+
+// Aus der Liste ins Modell springen
+async function showMark(m) {
+  if (!model || curName !== m.model) {
+    if (!(await DB.get(m.model))) return alert(`Das Modell „${m.model}“ ist auf diesem Gerät nicht gespeichert.`);
+    await openSaved(m.model);
+  } else { $('start').style.display = 'none'; $('bar').style.display = 'flex'; }
+  const rs = labelMap?.get(m.label);
+  if (!rs?.length) return alert('Das Teil wurde in diesem Modell nicht gefunden.');
+  setWalk(false); selectPart(rs[0]);
+  const box = new THREE.Box3(), v = new THREE.Vector3();
+  for (const r of rs) {
+    const ix = r.obj.geometry.index.array, pa = r.obj.geometry.attributes.position; r.obj.updateMatrixWorld(true);
+    for (let i = r.start * 3; i < r.end * 3; i += 7) box.expandByPoint(v.fromBufferAttribute(pa, ix[i]).applyMatrix4(r.obj.matrixWorld));
+  }
+  if (box.isEmpty()) return;
+  const c = box.getCenter(new THREE.Vector3()), d = Math.max(box.getSize(v).length() * 2.5, 5);
+  controls.target.copy(c);
+  camera.position.copy(c).add(new THREE.Vector3(0.9, 0.7, 1.1).normalize().multiplyScalar(d));
+  controls.update(); request();
+}
+
 /* ---------- Werkzeugleiste ---------- */
 $('bFit').onclick = () => { setWalk(false); fit(); };
 $('bWalk').onclick = () => setWalk(!walk.on);
-$('bHome').onclick = () => { setWalk(false); $('start').style.display = ''; $('bar').style.display = 'none'; clearSel(); renderSaved(); };
+$('bHome').onclick = () => { setWalk(false); $('start').style.display = ''; $('bar').style.display = 'none'; clearSel(); renderSaved(); renderMarks(); };
 $('bHide').onclick = () => { hideSelected(); syncParts(); request(); };
 $('bShow').onclick = () => { showAllParts(); model?.traverse(o => o.visible = true); syncParts(); request(); };
 
@@ -554,7 +790,7 @@ $('bParts').onclick = () => document.body.classList.add('sheet');
 $('sheetScrim').onclick = () => document.body.classList.remove('sheet');
 $('sAll').onclick = () => { groups.forEach(g => g.visible = true); syncParts(); request(); };
 
-renderSaved();
+renderSaved(); renderMarks();
 
 // Modell per Link öffnen: index.html?m=<Adresse der .glb>
 const linkModel = new URLSearchParams(location.search).get('m');
