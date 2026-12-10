@@ -23,6 +23,34 @@ header .t{min-width:0;flex:1}
 header .t b{display:block;font-size:1.02rem;letter-spacing:-.01em}
 header .t small{display:block;color:#b8bec7;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+/* Suche: Lupe oben rechts, Feld + Treffer darunter */
+#bSearch{display:none;width:38px;height:38px;border-radius:50%;place-items:center;flex:none;background:rgba(255,255,255,.14);color:#fff;
+  transition:transform 100ms ease-out,background 100ms}
+#bSearch svg{width:19px;height:19px}
+#bSearch:active{transform:scale(.92);background:rgba(255,255,255,.28)}
+body.inmodel #bSearch{display:grid}
+#search{position:fixed;left:0;right:0;top:calc(var(--safe-t) + 58px);z-index:6;max-width:640px;margin:0 auto;padding:10px 12px 0;
+  opacity:0;transform:translateY(-8px);pointer-events:none;transition:opacity 180ms ease-out,transform 180ms ease-out}
+body.search #search{opacity:1;transform:none;pointer-events:auto}
+#search .box{background:rgba(255,255,255,.9);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);
+  border:1px solid rgba(255,255,255,.6);border-radius:16px;box-shadow:0 10px 34px rgba(0,0,0,.2);overflow:hidden}
+#search .in{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-bottom:1px solid #e3e6eb}
+#search .in svg{width:18px;height:18px;color:var(--muted);flex:none}
+#sQ{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:1.05rem;padding:6px 0;color:var(--ink)}
+#sClose{padding:7px 10px;border-radius:9px;color:var(--accent-d);font-weight:600}
+#sClose:active{background:#eef0f3}
+#sRes{max-height:min(56vh,460px);overflow:auto;-webkit-overflow-scrolling:touch}
+#sRes .hit{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 12px;border-top:1px solid #eef0f3;transition:background 100ms}
+#sRes .hit:first-child{border-top:0}
+#sRes .hit:active{background:#eef3f4}
+#sRes .hit .k{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex:none;font-size:.7rem;font-weight:700;background:var(--accent-l);color:var(--accent-d)}
+#sRes .hit .k.h{background:#fff1e0;color:#a35a00}
+#sRes .hit .tx{flex:1;min-width:0}
+#sRes .hit b{display:block;font-weight:600;word-break:break-all;font-size:.95rem}
+#sRes .hit b mark{background:#fff3b0;color:inherit;border-radius:3px}
+#sRes .hit small{display:block;color:var(--muted);font-size:.76rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sRes .msg{padding:14px;color:var(--muted);font-size:.88rem}
+
 /* Startseite */
 #start{position:fixed;inset:0;z-index:4;overflow:auto;padding:calc(var(--safe-t) + 76px) 18px calc(var(--safe-b) + 24px);background:var(--bg)}
 #start h1{font-size:1.7rem;line-height:1.1;letter-spacing:-.02em;margin:8px 0 6px}
@@ -172,7 +200,17 @@ body.sheet #sheetScrim{opacity:1;pointer-events:auto}
 <header>
   <div class="logo">J</div>
   <div class="t"><b>Modellviewer</b><small id="sub">Edelstahl Jansen</small></div>
+  <button id="bSearch" aria-label="Nummer suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
 </header>
+
+<div id="search" role="dialog" aria-label="Suche">
+  <div class="box">
+    <div class="in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+      <input id="sQ" type="search" placeholder="Halterung oder Leitung, z. B. RU_2030" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search">
+      <button id="sClose">Fertig</button></div>
+    <div id="sRes"></div>
+  </div>
+</div>
 
 <section id="start">
   <h1>3D-Modell ansehen</h1>
@@ -185,7 +223,7 @@ body.sheet #sheetScrim{opacity:1;pointer-events:auto}
   <div class="mtools" id="mTools"></div>
   <h2 class="sec">Auf diesem Gerät gespeichert</h2>
   <div class="list" id="saved"><div class="empty">Noch keine Modelle gespeichert.</div></div>
-  <p class="hint">Bedienung: ein Finger dreht, zwei Finger verschieben und zoomen. Teil antippen zeigt den Namen und lässt sich als Fertig, Prüfen oder Notiz markieren. „Laufen“: mit dem Steuerfeld durchs Modell gehen, Wischen schaut sich um, Doppeltippen auf Boden oder Bauteil springt dorthin.</p>
+  <p class="hint">Bedienung: ein Finger dreht, zwei Finger verschieben und zoomen. Teil antippen zeigt den Namen und lässt sich als Fertig, Prüfen oder Notiz markieren. „Laufen“: mit dem Steuerfeld durchs Modell gehen, Wischen schaut sich um, Doppeltippen auf Boden oder Bauteil springt dorthin. Lupe oben rechts: Halterungs- oder Leitungsnummer suchen und hinspringen.</p>
 </section>
 
 <nav id="bar">
@@ -448,7 +486,7 @@ async function openBuffer(buf, name) {
     scene.add(model);
     curName = name; buildLabelMap(); marksCache = await DB.marks.all(); refreshMarkOverlays();
     $('sub').textContent = name;
-    $('start').style.display = 'none'; $('bar').style.display = 'flex';
+    $('start').style.display = 'none'; $('bar').style.display = 'flex'; document.body.classList.add('inmodel');
     clearSel(); buildParts(); fit();
   } catch (e) {
     alert('Modell konnte nicht geöffnet werden:\n' + (e?.message || e));
@@ -547,7 +585,7 @@ function partOf(hit) {
   return { obj: hit.object, start: s[lo], end: lo + 1 < s.length ? s[lo + 1] : total, label: names[u.i[lo]] || '' };
 }
 
-let overlay = null, hidden = [], curLabel = null;
+let overlay = null, overlays = [], selParts = [], hidden = [], curLabel = null;
 // Überlagerung, die Index + Punkte eines Blocks mitbenutzt und nur einen Dreiecksbereich zeichnet
 function rangeMesh(r, mat) {
   const g = new THREE.BufferGeometry();
@@ -564,14 +602,21 @@ function partTitle(label) {
   const segs = [name, ...path.split(' › ').reverse()];
   let id = null;
   for (const s of segs) { const m = s.match(/(?:^|\s)(\/[^\s›]+)/); if (m) { id = m[1]; break; } }
-  return { title: id || name || 'Teil ohne Namen', sub: id && name !== id ? name + (path ? ' · ' + path : '') : path };
+  if (label[0] === '§') { const g = kennGruppen().get(label.slice(1)); return { id: label.slice(1), title: label.slice(1), sub: g ? groupSub(g) : '' }; }
+  return { id, title: id || name || 'Teil ohne Namen', sub: id && name !== id ? name + (path ? ' · ' + path : '') : path };
 }
 function showTitle(label) { const t = partTitle(label); $('iName').textContent = t.title; $('iPath').textContent = t.sub; }
-function selectPart(part) {
+function selectPart(part) { selectParts([part], part.label); }
+// mehrere Bereiche zusammen auswählen (ganze Halterung / Leitung aus der Suche)
+// xray: zusätzlich durchscheinend über allem zeichnen, damit verdeckte Leitungen sichtbar sind
+const xrayMat = new THREE.MeshBasicMaterial({ color: 0x00C8D2, transparent: true, opacity: 0.45, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+function selectParts(parts, label, xray) {
   clearSel(true);
-  overlay = rangeMesh(part, selMat); overlay.userData.part = part;
-  showTitle(part.label);
-  sel = part.obj; curLabel = part.label;
+  selParts = parts; overlays = parts.map(p => rangeMesh(p, selMat));
+  overlay = overlays[0]; overlay.userData.part = parts[0];
+  if (xray) for (const p of parts) { const m = rangeMesh(p, xrayMat); m.renderOrder = 999; overlays.push(m); }
+  showTitle(label);
+  sel = parts[0].obj; curLabel = label;
   $('info').classList.add('show'); $('bHide').disabled = false; showMarkInfo(); request();
 }
 function select(hit) {
@@ -588,17 +633,19 @@ function select(hit) {
   $('info').classList.add('show'); $('bHide').disabled = false; showMarkInfo(); request();
 }
 function clearSel(keepInfo) {
-  if (overlay) { overlay.parent.remove(overlay); overlay.geometry.dispose(); overlay = null; sel = null; }
+  if (overlay) { for (const m of overlays) { m.parent.remove(m); m.geometry.dispose(); } overlays = []; selParts = []; overlay = null; sel = null; }
   if (sel) { sel.material = selOrig; sel = null; }
   if (!keepInfo) { $('info').classList.remove('show'); $('bHide').disabled = true; curLabel = null; }
   request();
 }
 function hideSelected() {
   if (overlay) {
-    const { obj, start, end } = overlay.userData.part, idx = obj.geometry.index;
-    hidden.push({ idx, start, orig: idx.array.slice(start * 3, end * 3) });
-    idx.array.fill(0, start * 3, end * 3);              // Dreiecke entarten = unsichtbar, nicht antippbar
-    idx.addUpdateRange(start * 3, (end - start) * 3); idx.needsUpdate = true;
+    for (const { obj, start, end } of selParts) {
+      const idx = obj.geometry.index;
+      hidden.push({ idx, start, orig: idx.array.slice(start * 3, end * 3) });
+      idx.array.fill(0, start * 3, end * 3);              // Dreiecke entarten = unsichtbar, nicht antippbar
+      idx.addUpdateRange(start * 3, (end - start) * 3); idx.needsUpdate = true;
+    }
     clearSel();
   } else if (sel) { const o = sel; clearSel(); o.visible = false; }
 }
@@ -619,7 +666,7 @@ const markId = (m, l) => m + '|' + l;
 const findMark = l => marksCache.find(m => m.id === markId(curName, l));
 
 function buildLabelMap() {
-  labelMap = new Map();
+  labelMap = new Map(); groupIdx = null;
   if (!names) return;
   model.traverse(o => {
     const u = o.userData; if (!o.isMesh || !u.s) return;
@@ -636,7 +683,7 @@ function refreshMarkOverlays() {
   markLayer = [];
   if (model && labelMap) for (const mk of marksCache) {
     if (mk.model !== curName || mk.state === 'archiv') continue;
-    for (const r of labelMap.get(mk.label) || []) markLayer.push(rangeMesh(r, markMat[mk.type]));
+    for (const r of rangesFor(mk.label)) markLayer.push(rangeMesh(r, markMat[mk.type]));
   }
   request();
 }
@@ -749,10 +796,13 @@ async function showMark(m) {
   if (!model || curName !== m.model) {
     if (!(await DB.get(m.model))) return alert(`Das Modell „${m.model}“ ist auf diesem Gerät nicht gespeichert.`);
     await openSaved(m.model);
-  } else { $('start').style.display = 'none'; $('bar').style.display = 'flex'; }
-  const rs = labelMap?.get(m.label);
-  if (!rs?.length) return alert('Das Teil wurde in diesem Modell nicht gefunden.');
-  setWalk(false); selectPart(rs[0]);
+  } else { $('start').style.display = 'none'; $('bar').style.display = 'flex'; document.body.classList.add('inmodel'); }
+  const rs = rangesFor(m.label);
+  if (!rs.length) return alert('Das Teil wurde in diesem Modell nicht gefunden.');
+  setWalk(false); selectParts(rs, m.label, true); focusRanges(rs);
+}
+// Kamera auf Dreiecksbereiche ausrichten
+function focusRanges(rs) {
   const box = new THREE.Box3(), v = new THREE.Vector3();
   for (const r of rs) {
     const ix = r.obj.geometry.index.array, pa = r.obj.geometry.attributes.position; r.obj.updateMatrixWorld(true);
@@ -765,10 +815,95 @@ async function showMark(m) {
   controls.update(); request();
 }
 
+/* ---------- Suche nach Halterungs- / Leitungsnummer ---------- */
+// Gruppen: jede Kennung (/RU_2030, /46001-KWZK-…/B1) und bei Strängen zusätzlich die ganze Leitung (/46001-KWZK-…)
+let groupIdx = null;
+const norm = s => s.toLowerCase().replace(/[^a-z0-9äöüß]/g, '');
+function rangesFor(label) {
+  if (label[0] === '§') return kennGruppen().get(label.slice(1))?.ranges || [];
+  return labelMap?.get(label) || [];
+}
+function kennGruppen() {
+  if (groupIdx) return groupIdx;
+  groupIdx = new Map();
+  if (!labelMap) return groupIdx;
+  for (const [label, rs] of labelMap) {
+    const id = partTitle(label).id; if (!id) continue;
+    const keys = [id], line = id.match(/^(.+)\/B\d+$/); if (line) keys.push(line[1]);
+    for (const k of keys) {
+      let g = groupIdx.get(k);
+      if (!g) {
+        const path = label.split('\t')[1] || '', segs = path.split(' › '), i = segs.indexOf(k);
+        const kind = /SUPPORT/i.test(path) ? 'Halterung' : /\bBRANCH\b|\/PIPE/i.test(label) ? (k === id && line ? 'Leitungsstrang' : 'Rohrleitung') : 'Bauteil';
+        groupIdx.set(k, g = { key: k, n: norm(k), kind, area: i > 0 ? segs[i - 1] : '', ranges: [] });
+      }
+      g.ranges.push(...rs);
+    }
+  }
+  // angrenzende Bereiche im selben Block zusammenlegen = weniger Überlagerungen
+  for (const g of groupIdx.values()) {
+    g.ranges.sort((a, b) => a.obj.id - b.obj.id || a.start - b.start);
+    const out = [];
+    for (const r of g.ranges) { const l = out[out.length - 1]; if (l && l.obj === r.obj && l.end === r.start) l.end = r.end; else out.push({ obj: r.obj, start: r.start, end: r.end, label: '§' + g.key }); }
+    g.ranges = out; g.count = out.length;
+  }
+  return groupIdx;
+}
+const groupSub = g => g.kind + (g.area ? ' · ' + g.area : '');
+
+function runSearch() {
+  const q = norm($('sQ').value), box = $('sRes');
+  if (q.length < 2) { box.innerHTML = '<div class="msg">Halterungs- oder Leitungsnummer eingeben, z. B. RU_2030 oder 46001. Groß/klein, Striche und Unterstriche sind egal.</div>'; return; }
+  const hits = [];
+  for (const g of kennGruppen().values()) { const p = g.n.indexOf(q); if (p >= 0) hits.push({ g, p }); }
+  // Anfang der Nummer zuerst, dann ganze Leitung vor Strang, dann alphabetisch
+  hits.sort((a, b) => (a.p > 0) - (b.p > 0) || a.g.key.length - b.g.key.length || a.g.key.localeCompare(b.g.key));
+  if (!hits.length) { box.innerHTML = '<div class="msg">Keine Nummer gefunden.</div>'; return; }
+  box.innerHTML = '';
+  for (const { g } of hits.slice(0, 80)) {
+    const b = document.createElement('button'); b.className = 'hit';
+    const ab = { Halterung: 'HA', Rohrleitung: 'RL', Leitungsstrang: 'ST', Bauteil: 'BT' }[g.kind];
+    b.innerHTML = `<span class="k${g.kind === 'Halterung' ? ' h' : ''}">${ab}</span><span class="tx"><b></b><small></small></span>`;
+    b.querySelector('b').innerHTML = markHit(g.key, $('sQ').value);
+    b.querySelector('small').textContent = groupSub(g);
+    b.onclick = () => pickGroup(g);
+    box.appendChild(b);
+  }
+  if (hits.length > 80) box.insertAdjacentHTML('beforeend', `<div class="msg">${hits.length - 80} weitere Treffer – Nummer genauer eingeben.</div>`);
+}
+// Treffer im Namen hervorheben (Vergleich ohne Sonderzeichen)
+function markHit(key, raw) {
+  const q = norm(raw); let start = -1, end = -1;
+  const map = []; for (let k = 0; k < key.length; k++) if (/[a-z0-9äöüß]/i.test(key[k])) map.push(k);
+  const p = norm(key).indexOf(q); if (p >= 0) { start = map[p]; end = map[p + q.length - 1] + 1; }
+  if (start < 0) return esc(key);
+  return esc(key.slice(0, start)) + '<mark>' + esc(key.slice(start, end)) + '</mark>' + esc(key.slice(end));
+}
+function pickGroup(g) {
+  closeSearch();
+  setWalk(false);
+  selectParts(g.ranges, '§' + g.key, true);
+  focusRanges(g.ranges);
+}
+function openSearch() {
+  document.body.classList.add('search');
+  runSearch();
+  $('sQ').focus(); $('sQ').select();
+}
+function closeSearch() { document.body.classList.remove('search'); $('sQ').blur(); }
+$('bSearch').onclick = () => document.body.classList.contains('search') ? closeSearch() : openSearch();
+$('sClose').onclick = closeSearch;
+$('sQ').oninput = runSearch;
+$('sQ').onkeydown = e => {
+  if (e.key === 'Escape') closeSearch();
+  if (e.key === 'Enter') $('sRes').querySelector('.hit')?.click();
+};
+canvas.addEventListener('pointerdown', () => { if (document.body.classList.contains('search')) closeSearch(); });
+
 /* ---------- Werkzeugleiste ---------- */
 $('bFit').onclick = () => { setWalk(false); fit(); };
 $('bWalk').onclick = () => setWalk(!walk.on);
-$('bHome').onclick = () => { setWalk(false); $('start').style.display = ''; $('bar').style.display = 'none'; clearSel(); renderSaved(); renderMarks(); };
+$('bHome').onclick = () => { setWalk(false); $('start').style.display = ''; $('bar').style.display = 'none'; document.body.classList.remove('inmodel'); closeSearch(); clearSel(); renderSaved(); renderMarks(); };
 $('bHide').onclick = () => { hideSelected(); syncParts(); request(); };
 $('bShow').onclick = () => { showAllParts(); model?.traverse(o => o.visible = true); syncParts(); request(); };
 
