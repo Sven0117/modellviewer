@@ -557,11 +557,20 @@ function rangeMesh(r, mat) {
   const m = new THREE.Mesh(g, mat); m.raycast = () => {};   // nicht antippbar, Treffer gehen an den Block
   r.obj.add(m); return m;
 }
+// Kennung (Halterungs-/Leitungsnummer) aus den Navisworks-Namen: nächster Name mit „/…“,
+// z. B. „GENSEC 1 of FRMWORK /RU_2030“ → „/RU_2030“, „TUBE 1 of BRANCH /19-KWZK-…/B1“ → „/19-KWZK-…/B1“
+function partTitle(label) {
+  const [name = '', path = ''] = label.split('\t');
+  const segs = [name, ...path.split(' › ').reverse()];
+  let id = null;
+  for (const s of segs) { const m = s.match(/(?:^|\s)(\/[^\s›]+)/); if (m) { id = m[1]; break; } }
+  return { title: id || name || 'Teil ohne Namen', sub: id && name !== id ? name + (path ? ' · ' + path : '') : path };
+}
+function showTitle(label) { const t = partTitle(label); $('iName').textContent = t.title; $('iPath').textContent = t.sub; }
 function selectPart(part) {
   clearSel(true);
   overlay = rangeMesh(part, selMat); overlay.userData.part = part;
-  const [n, path] = part.label.split('\t');
-  $('iName').textContent = n || 'Teil ohne Namen'; $('iPath').textContent = path || '';
+  showTitle(part.label);
   sel = part.obj; curLabel = part.label;
   $('info').classList.add('show'); $('bHide').disabled = false; showMarkInfo(); request();
 }
@@ -574,9 +583,8 @@ function select(hit) {
   // Name: nächster sinnvoll benannter Knoten, Pfad bis zur obersten Datei
   const chain = []; for (let p = o; p && p !== model; p = p.parent) { const n = niceName(p); if (n) chain.push(n); }
   const uniq = chain.filter((n, i) => n && n !== chain[i - 1]);
-  $('iName').textContent = uniq[0] || 'Teil ohne Namen';
-  $('iPath').textContent = uniq.slice(1).reverse().join(' › ');
-  curLabel = $('iName').textContent + '\t' + $('iPath').textContent;
+  curLabel = (uniq[0] || 'Teil ohne Namen') + '\t' + uniq.slice(1).reverse().join(' › ');
+  showTitle(curLabel);
   $('info').classList.add('show'); $('bHide').disabled = false; showMarkInfo(); request();
 }
 function clearSel(keepInfo) {
@@ -647,8 +655,8 @@ document.querySelectorAll('#iMarks button').forEach(b => b.onclick = () => {
   if (!curLabel || !curName) return;
   const t = b.dataset.t, mk = findMark(curLabel);
   if (t === 'fertig' && !mk) {   // ein Tipp = fertig, ohne Text
-    const [name, path] = curLabel.split('\t'), now = Date.now();
-    saveMark({ id: markId(curName, curLabel), model: curName, label: curLabel, name, path: path || '', type: 'fertig', text: '', state: 'offen', created: now, updated: now });
+    const { title: name, sub: path } = partTitle(curLabel), now = Date.now();
+    saveMark({ id: markId(curName, curLabel), model: curName, label: curLabel, name, path, type: 'fertig', text: '', state: 'offen', created: now, updated: now });
   } else openMarkSheet(t);
 });
 
@@ -656,8 +664,8 @@ document.querySelectorAll('#iMarks button').forEach(b => b.onclick = () => {
 let sheetType = 'notiz';
 function setSheetType(t) { sheetType = t; document.querySelectorAll('#mType button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); }
 function openMarkSheet(t) {
-  const mk = findMark(curLabel), [name, path] = curLabel.split('\t');
-  $('mName').textContent = name || 'Teil ohne Namen'; $('mSub').textContent = path || '';
+  const mk = findMark(curLabel), { title, sub } = partTitle(curLabel);
+  $('mName').textContent = title; $('mSub').textContent = sub;
   setSheetType(t); $('mText').value = mk?.text || '';
   $('mDel').style.display = mk ? '' : 'none';
   document.body.classList.add('msheet');
@@ -667,8 +675,8 @@ const closeSheet = () => { document.body.classList.remove('msheet'); $('mText').
 document.querySelectorAll('#mType button').forEach(b => b.onclick = () => setSheetType(b.dataset.t));
 $('mScrim').onclick = $('mCancel').onclick = closeSheet;
 $('mSave').onclick = async () => {
-  const mk = findMark(curLabel), [name, path] = curLabel.split('\t'), now = Date.now();
-  await saveMark({ id: markId(curName, curLabel), model: curName, label: curLabel, name, path: path || '', type: sheetType,
+  const mk = findMark(curLabel), { title: name, sub: path } = partTitle(curLabel), now = Date.now();
+  await saveMark({ id: markId(curName, curLabel), model: curName, label: curLabel, name, path, type: sheetType,
     text: $('mText').value.trim(), state: mk?.state === 'archiv' ? 'offen' : (mk?.state || 'offen'), created: mk?.created || now, updated: now });
   closeSheet();
 };
